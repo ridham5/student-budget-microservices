@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: frontend-service }
+  template:
+    metadata:
+      labels: { app: frontend-service }
+    spec:
+      containers:
+        - name: frontend-service
+          image: docker.io/DOCKERHUB_USER/frontend-service:1.0
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_URL
+              value: jdbc:mysql://mysql:3306/Lab4Database
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: mysql-secret, key: password }
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+spec:
+  selector: { app: frontend-service }
+  ports:
+    - port: 8080
+      targetPort: 8080
