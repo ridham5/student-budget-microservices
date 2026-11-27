@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: budget-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: budget-service }
+  template:
+    metadata:
+      labels: { app: budget-service }
+    spec:
+      containers:
+        - name: budget-service
+          image: docker.io/DOCKERHUB_USER/budget-service:1.0
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_URL
+              value: jdbc:mysql://mysql:3306/BudgetManagementDB
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: mysql-secret, key: password }
+            - name: REDIS_HOST
+              value: redis
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: budget-service
+spec:
+  selector: { app: budget-service }
+  ports:
+    - port: 8080
+      targetPort: 8080
