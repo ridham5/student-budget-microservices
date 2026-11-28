@@ -48,7 +48,8 @@ public class JwtUtil {
             Claims claims = Jwts.parserBuilder().setSigningKey(key).build()
                     .parseClaimsJws(token).getBody();
             return claims.getSubject();
-        } catch (JwtException | IllegalArgumentException e) {
+        } catch (JwtException | IllegalArgumentException | ClassCastException e) {
+            // ClassCastException: jjwt 0.11 throws it for input that isn't JSON inside
             return null;
         }
     }
