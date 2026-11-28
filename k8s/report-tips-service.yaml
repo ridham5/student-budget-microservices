@@ -21,8 +21,8 @@ spec:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef: { name: mysql-secret, key: password }
-            - name: REDIS_HOST
-              value: redis
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
           readinessProbe:
             tcpSocket: { port: 8080 }
             initialDelaySeconds: 20
