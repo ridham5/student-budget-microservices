@@ -1,25 +1,54 @@
 package messaging;
 
-import redis.clients.jedis.Jedis;
+import java.util.Properties;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.serialization.StringSerializer;
 
 /**
- * Publishes every new tip to the Report/Tip channel so other services
+ * Publishes every new tip to the "report-tips" Kafka topic so other services
  * (Budget Management) can react to it without calling this service directly.
+ * The user's email is the message key, so all tips for one user land on the
+ * same partition and stay in order.
  */
 public class TipPublisher {
-    public static final String CHANNEL = "report-tip";
+    public static final String TOPIC = "report-tips";
 
-    private static final String HOST = env("REDIS_HOST", "localhost");
-    private static final int PORT = Integer.parseInt(env("REDIS_PORT", "6379"));
+    private static KafkaProducer<String, String> producer;
 
-    public static boolean publish(String email, String tip) {
-        try (Jedis jedis = new Jedis(HOST, PORT)) {
-            jedis.publish(CHANNEL, TipMessage.encode(email, tip));
-            return true;
+    private static synchronized KafkaProducer<String, String> producer() {
+        if (producer == null) {
+            Properties props = new Properties();
+            props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, env("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"));
+            props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
+            props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
+            props.put(ProducerConfig.ACKS_CONFIG, "all");                  // wait until the broker has stored it
+            props.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "true");   // retries never create duplicates
+            props.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, "5000");         // never hang a web request on a dead broker
+            producer = new KafkaProducer<>(props);
+        }
+        return producer;
+    }
+
+    /** Sends the tip asynchronously; the HTTP request does not wait for Kafka. */
+    public static void publish(String email, String tip) {
+        try {
+            producer().send(new ProducerRecord<>(TOPIC, email, tip), (metadata, error) -> {
+                if (error != null) {
+                    System.err.println("Could not publish tip: " + error.getMessage());
+                }
+            });
         } catch (Exception e) {
             // The report is already saved; a failed publish must not fail the request.
             System.err.println("Could not publish tip: " + e.getMessage());
-            return false;
+        }
+    }
+
+    public static synchronized void close() {
+        if (producer != null) {
+            producer.close();
+            producer = null;
         }
     }
 

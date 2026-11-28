@@ -4,8 +4,8 @@
 
 A web app that helps students manage budgets, track debt and get financial tips, built as
 **five Java microservices**, each with its own database, packaged with **Docker** and deployed
-on **Kubernetes (Google Kubernetes Engine)**. Two services talk **asynchronously** over a
-message channel instead of calling each other directly.
+on **Kubernetes (Google Kubernetes Engine)**. Two services talk **asynchronously** through
+**Apache Kafka** instead of calling each other directly.
 
 Built by a 2-person team (Ridham Aggarwal, Saiyon Jeyakumar) in Winter 2025 for Software
 Design and Architecture at Toronto Metropolitan University.
@@ -25,8 +25,8 @@ flowchart LR
     BM --> DBB[(BudgetManagementDB)]
     D --> DBD[(DebtManagementDB)]
     R --> DBR[(ReportTipsManagementDB)]
-    R -- publish tip --> Q{{Report/Tip channel<br/>Redis pub/sub}}
-    Q -- subscribe --> BM
+    R -- publish tip --> Q{{Kafka topic<br/>report-tips}}
+    Q -- consume --> BM
 ```
 
 | Service | What it does | Endpoints (`/webresources/...`) |
@@ -43,13 +43,22 @@ Each service follows the same layers: `endpoint` (JAX-RS REST) → `business` �
 ## Asynchronous messaging (Report & Tips → Budget)
 
 1. A new report with a tip is saved in the Report & Tips database.
-2. `TipPublisher` publishes the tip to the `report-tip` channel and returns right away.
-3. In the Budget service, `TipListener` starts a background `TipSubscriber` when the app
-   starts. It receives the tip and stores it in Budget's own `tips` table.
+2. `TipPublisher` sends the tip to the `report-tips` Kafka topic without blocking the
+   request. The user's email is the message key, so one user's tips stay in order.
+3. In the Budget service, `TipListener` starts a `TipConsumer` thread when the app starts.
+   It reads the topic as consumer group `budget-service` and stores each tip in Budget's
+   own `tips` table.
 
-The two services never call each other, so either can be down or redeployed without
-breaking the other. A failed publish never fails the user's request, and the subscriber
-reconnects automatically if the broker restarts.
+Why it holds up:
+- **Loose coupling:** the two services never call each other, so either can be down or
+  redeployed without breaking the other.
+- **No lost tips:** the producer waits for the broker to store each message (`acks=all`,
+  idempotent retries), and the consumer commits its offset only after the tip is saved,
+  so a crash re-delivers instead of dropping. Tips sent while Budget is down are read when
+  it comes back.
+- **Scales out:** extra Budget replicas join the same consumer group and split the topic's
+  partitions between them.
+- **Never blocks users:** a broker outage can't fail or hang a report request.
 
 ## Run it locally (Docker Compose)
 
@@ -83,16 +92,16 @@ kubectl get ingress budget-app
 ## Project layout
 
 ```
-services/<name>/        one Maven project per microservice (WAR on Payara Micro)
+services/<name>/        one Maven project per microservice (WAR on Tomcat 9)
 services/<name>/Dockerfile
 db/init.sql             one database per service
-k8s/                    Deployments, Services, Ingress, MySQL, Redis
+k8s/                    Deployments, Services, Ingress, MySQL, Kafka
 docker-compose.yml      local run, with an nginx gateway in place of the Ingress
 ```
 
 ## Tech
 
-Java (Java EE / JAX-RS) · JDBC · MySQL · Redis pub/sub · Docker · Kubernetes · Google Cloud (GKE) · GitHub Actions
+Java (JAX-RS / Jersey) · Tomcat · JDBC · MySQL · Apache Kafka · Docker · Kubernetes · Google Cloud (GKE) · GitHub Actions
 
 ## Known limitations
 
