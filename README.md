@@ -21,7 +21,6 @@ flowchart LR
     I --> D[Debt Management]
     I --> R[Report & Tips]
     U --> DBU[(UserManagementDB)]
-    F --> DBF[(Frontend users DB)]
     BM --> DBB[(BudgetManagementDB)]
     D --> DBD[(DebtManagementDB)]
     R --> DBR[(ReportTipsManagementDB)]
@@ -31,14 +30,28 @@ flowchart LR
 
 | Service | What it does | Endpoints (`/webresources/...`) |
 |---|---|---|
-| **User Management** | Register and log in | `POST users/register`, `POST users/login` |
-| **Frontend** | Login page and dashboard | `POST frontend/login` |
+| **User Management** | Register and log in; issues login tokens | `POST users/register`, `POST users/login` |
+| **Frontend** | Login page and dashboard | `GET frontend/session` |
 | **Budget Management** | Income/expense categories; stores tips it receives | `POST budget/add`, `GET budget/get/{email}`, `GET budget/tips/{email}` |
 | **Debt Management** | Loans, interest rates, due dates | `POST debt/add`, `GET debt/get/{email}` |
 | **Report & Tips** | Financial reports and tips; publishes each new tip | `POST reports/add`, `GET reports/get/{email}` |
 
 Each service follows the same layers: `endpoint` (JAX-RS REST) → `business` → `persistence`
 (JDBC + MySQL) → `helper` (data objects).
+
+## Security: hashed passwords and login tokens
+
+1. **Register:** User Management checks the email and an 8+ character password, then stores
+   only a **bcrypt hash** (salted, cost 12). The password itself is never saved or returned.
+2. **Log in:** if the password matches the hash, User Management returns a signed
+   **JWT** (HS256, expires after 1 hour) containing the user's email. Wrong password and
+   unknown email get the same `401`, so nobody can probe which emails exist.
+3. **Every other call:** Budget, Debt, Reports & Tips and Frontend each run an `AuthFilter`
+   that rejects requests without a valid `Authorization: Bearer <token>` header (`401`).
+   It checks the signature with the shared `JWT_SECRET`, so no service has to call User
+   Management or its database to know who you are.
+4. **Only your own data:** each endpoint compares the email in the request with the email in
+   the token and returns `403` if they differ, so one user can't read another's budget.
 
 ## Asynchronous messaging (Report & Tips → Budget)
 
@@ -60,10 +73,21 @@ Why it holds up:
   partitions between them.
 - **Never blocks users:** a broker outage can't fail or hang a report request.
 
+## Tests
+
+```bash
+cd services/user-service && mvn verify   # same for each service
+```
+
+Unit tests cover password hashing (hash ≠ password, salted, wrong password fails), login
+decisions, registration rules, and tokens (valid, expired, tampered, signed with another
+secret, malformed headers, other users' data). GitHub Actions runs them for all five services
+on every push.
+
 ## Run it locally (Docker Compose)
 
 ```bash
-DB_PASSWORD=choose-a-password docker compose up --build
+DB_PASSWORD=choose-a-password JWT_SECRET=$(openssl rand -base64 48) docker compose up --build
 # open http://localhost:8080/FrontendMicroservice/
 ```
 
@@ -83,6 +107,7 @@ gcloud container clusters get-credentials budget-app --zone=northamerica-northea
 # 3. Secrets and DB schema (kept out of git), then everything else
 kubectl create secret generic mysql-secret --from-literal=password=<choose-one>
 kubectl create configmap mysql-init --from-file=db/init.sql
+kubectl create secret generic jwt-secret --from-literal=secret=$(openssl rand -base64 48)
 kubectl apply -f k8s/
 
 # 4. Get the public IP
@@ -101,16 +126,16 @@ docker-compose.yml      local run, with an nginx gateway in place of the Ingress
 
 ## Tech
 
-Java (JAX-RS / Jersey) · Tomcat · JDBC · MySQL · Apache Kafka · Docker · Kubernetes · Google Cloud (GKE) · GitHub Actions
+Java (JAX-RS / Jersey) · Tomcat · JDBC · MySQL · Apache Kafka · bcrypt · JWT · JUnit 5 · Docker · Kubernetes · Google Cloud (GKE) · GitHub Actions
 
 ## Known limitations
 
-- Passwords are stored and compared in plain text (course scope); a real system would hash
-  them (e.g. bcrypt) and use tokens instead of form-posting credentials to each service.
-- The Frontend keeps its own copy of the users table rather than asking User Management.
+- Tokens can't be revoked before they expire (a real system would add refresh tokens and a revocation list).
+- Each service keeps its own copy of the token code; a shared library would remove the duplication.
 
 ## Note
 
 The service code is from our Lab 4 submission. The original Lab 5 deployment files and
 messaging code were not recovered, so the `Dockerfile`s, `k8s/` manifests and the
-`messaging` packages were rebuilt from our Lab 5 report.
+`messaging` packages were rebuilt from our Lab 5 report. Password hashing, login tokens
+and the tests were added after the course.

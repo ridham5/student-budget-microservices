@@ -23,6 +23,9 @@ spec:
                 secretKeyRef: { name: mysql-secret, key: password }
             - name: KAFKA_BOOTSTRAP_SERVERS
               value: kafka:9092
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: jwt-secret, key: secret }
           readinessProbe:
             tcpSocket: { port: 8080 }
             initialDelaySeconds: 20

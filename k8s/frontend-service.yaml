@@ -16,11 +16,9 @@ spec:
           ports:
             - containerPort: 8080
           env:
-            - name: DB_URL
-              value: jdbc:mysql://mysql:3306/Lab4Database
-            - name: DB_PASSWORD
+            - name: JWT_SECRET
               valueFrom:
-                secretKeyRef: { name: mysql-secret, key: password }
+                secretKeyRef: { name: jwt-secret, key: secret }
           readinessProbe:
             tcpSocket: { port: 8080 }
             initialDelaySeconds: 20

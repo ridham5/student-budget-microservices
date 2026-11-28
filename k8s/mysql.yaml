@@ -1,6 +1,7 @@
 # Create the password first (not stored in git):
 #   kubectl create secret generic mysql-secret --from-literal=password=<choose-one>
 #   kubectl create configmap mysql-init --from-file=db/init.sql
+#   kubectl create secret generic jwt-secret --from-literal=secret=$(openssl rand -base64 48)
 apiVersion: apps/v1
 kind: Deployment
 metadata:

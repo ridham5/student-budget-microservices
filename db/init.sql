@@ -2,17 +2,11 @@
 
 CREATE DATABASE IF NOT EXISTS UserManagementDB;
 CREATE TABLE IF NOT EXISTS UserManagementDB.users (
-    id       INT AUTO_INCREMENT PRIMARY KEY,
-    email    VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    email         VARCHAR(255) NOT NULL UNIQUE,
+    password_hash CHAR(60)     NOT NULL      -- bcrypt hash, never the password itself
 );
 
-CREATE DATABASE IF NOT EXISTS Lab4Database;  -- Frontend service's read model of users
-CREATE TABLE IF NOT EXISTS Lab4Database.users (
-    id       INT AUTO_INCREMENT PRIMARY KEY,
-    email    VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL
-);
 
 CREATE DATABASE IF NOT EXISTS BudgetManagementDB;
 CREATE TABLE IF NOT EXISTS BudgetManagementDB.budgets (

@@ -13,7 +13,8 @@
         }
 
         function logout() {
-            localStorage.removeItem("userEmail"); // Clear session
+            localStorage.removeItem("userEmail");
+            localStorage.removeItem("token"); // Clear session
             window.location.href = "index.html"; // Redirect to login page
         }
 
