@@ -1,7 +1,7 @@
 package servlet;
 
 import business.UserBusiness;
-import helper.User;
+import helper.LoginResponse;
 import java.io.IOException;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -14,8 +14,7 @@ public class LoginServlet extends HttpServlet {
             throws ServletException, IOException {
         String email = request.getParameter("email");
         String password = request.getParameter("password");
-
-        User user = UserBusiness.loginUser(email, password);
+        LoginResponse user = UserBusiness.loginUser(email, password);
         if (user != null) {
             HttpSession session = request.getSession();
             session.setAttribute("username", user.getEmail());

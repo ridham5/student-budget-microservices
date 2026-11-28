@@ -14,9 +14,10 @@
             })
             .then(response => response.json())
             .then(data => {
-                if (data.email) {
+                if (data.token) {
                     alert("Login successful! Welcome, " + data.email);
                     localStorage.setItem("userEmail", data.email);
+                    localStorage.setItem("token", data.token);
                     window.location.href = "dashboard.html"; // Redirect after login
                 } else {
                     alert("Invalid login credentials!");

@@ -1,4 +1,4 @@
-# Run the whole system locally: docker compose up --build  ->  http://localhost:8080/FrontendMicroservice/
+# Run the whole system locally: JWT_SECRET=$(openssl rand -base64 48) docker compose up --build  ->  http://localhost:8080/FrontendMicroservice/
 services:
   mysql:
     image: mysql:8.0
@@ -23,24 +23,23 @@ services:
 
   user-service:
     build: ./services/user-service
-    environment: { DB_URL: "jdbc:mysql://mysql:3306/UserManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}" }
+    environment: { DB_URL: "jdbc:mysql://mysql:3306/UserManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}", JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET (32+ characters)}" }
     depends_on: [mysql]
   budget-service:
     build: ./services/budget-service
-    environment: { DB_URL: "jdbc:mysql://mysql:3306/BudgetManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}", KAFKA_BOOTSTRAP_SERVERS: "kafka:9092" }
+    environment: { DB_URL: "jdbc:mysql://mysql:3306/BudgetManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}", KAFKA_BOOTSTRAP_SERVERS: "kafka:9092", JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET (32+ characters)}" }
     depends_on: [mysql, kafka]
   debt-service:
     build: ./services/debt-service
-    environment: { DB_URL: "jdbc:mysql://mysql:3306/DebtManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}" }
+    environment: { DB_URL: "jdbc:mysql://mysql:3306/DebtManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}", JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET (32+ characters)}" }
     depends_on: [mysql]
   report-tips-service:
     build: ./services/report-tips-service
-    environment: { DB_URL: "jdbc:mysql://mysql:3306/ReportTipsManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}", KAFKA_BOOTSTRAP_SERVERS: "kafka:9092" }
+    environment: { DB_URL: "jdbc:mysql://mysql:3306/ReportTipsManagementDB", DB_PASSWORD: "${DB_PASSWORD:-change-me}", KAFKA_BOOTSTRAP_SERVERS: "kafka:9092", JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET (32+ characters)}" }
     depends_on: [mysql, kafka]
   frontend-service:
     build: ./services/frontend-service
-    environment: { DB_URL: "jdbc:mysql://mysql:3306/Lab4Database", DB_PASSWORD: "${DB_PASSWORD:-change-me}" }
-    depends_on: [mysql]
+    environment: { JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET (32+ characters)}" }
 
   # One entry point that routes each URL path to its service (same job as the Kubernetes Ingress)
   gateway:

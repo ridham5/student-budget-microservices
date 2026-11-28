@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <script>
+        // Send the login token with every request to the services
+        (function () {
+            const plainFetch = window.fetch;
+            window.fetch = function (url, options = {}) {
+                const token = localStorage.getItem("token");
+                options.headers = Object.assign({}, options.headers, token ? { "Authorization": "Bearer " + token } : {});
+                return plainFetch(url, options);
+            };
+        })();
+    </script>
     <title>Reports & Tips</title>
     <script>
         function checkLogin() {

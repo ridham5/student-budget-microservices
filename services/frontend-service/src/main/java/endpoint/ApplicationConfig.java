@@ -9,6 +9,7 @@ public class ApplicationConfig extends Application {
     public Set<Class<?>> getClasses() {
         Set<Class<?>> resources = new java.util.HashSet<>();
         resources.add(FrontendResource.class);
+        resources.add(security.AuthFilter.class); // every endpoint needs a valid login token
         return resources;
     }
 }
