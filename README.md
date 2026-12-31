@@ -7,8 +7,8 @@ A web app that helps students manage budgets, track debt and get financial tips,
 on **Kubernetes (Google Kubernetes Engine)**. Two services talk **asynchronously** through
 **Apache Kafka** instead of calling each other directly.
 
-Built by a 2-person team (Ridham Aggarwal, Saiyon Jeyakumar) in Winter 2025 for Software
-Design and Architecture at Toronto Metropolitan University.
+Built by a 2-person team (Ridham Aggarwal, Saiyon Jeyakumar) at Toronto Metropolitan University
+in Winter 2025, with Kafka, login security and tests added in Fall 2026.
 
 ## Architecture
 
@@ -135,7 +135,7 @@ Java (JAX-RS / Jersey) · Tomcat · JDBC · MySQL · Apache Kafka · bcrypt · J
 
 ## Note
 
-The service code is from our Lab 4 submission. The original Lab 5 deployment files and
+The service code is our original version from Winter 2025. The original deployment files and
 messaging code were not recovered, so the `Dockerfile`s, `k8s/` manifests and the
-`messaging` packages were rebuilt from our Lab 5 report. Password hashing, login tokens
-and the tests were added after the course.
+`messaging` packages were rebuilt from our project report. Password hashing, login tokens
+and the tests were added in Fall 2026.
