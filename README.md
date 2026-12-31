@@ -3,7 +3,7 @@
 ![CI](https://github.com/ridham5/student-budget-microservices/actions/workflows/ci.yml/badge.svg)
 
 A web app that helps students manage budgets, track debt and get financial tips, built as
-**five Java microservices**, each with its own database, packaged with **Docker** and deployed
+**five Java microservices** with four separate MySQL databases, packaged with **Docker** and deployed
 on **Kubernetes (Google Kubernetes Engine)**. Two services talk **asynchronously** through
 **Apache Kafka** instead of calling each other directly.
 
